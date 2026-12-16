@@ -1,28 +1,36 @@
-# Socios del gimnasio
+# 🏋️ Socios del gimnasio
 
-Django + PostgreSQL. Para correrlo en la compu:
+**Una app simple para saber quién pagó la cuota del mes y quién falta.**
 
-Hace falta tener `git`, `docker` y [`uv`](https://docs.astral.sh/uv/).
+Nació de un problema real: llevar las cuotas de unas 50 personas en una planilla, mes a mes, sin perder el hilo. Ahora se resuelve en unos toques, desde el celular o la compu.
 
-1. Copiar `.env.example` a `.env` y completarlo (solo la primera vez):
-   - `SECRET_KEY` y `POSTGRES_PASSWORD`: un valor distinto para cada uno, generado con `openssl rand -hex 32`.
-   - `DATABASE_URL`: reemplazar `CLAVE` por el valor de `POSTGRES_PASSWORD`.
-   - `HTTPS=0` solo para usarlo en la compu. En internet no va.
-   - `DEBUG=1` muestra el detalle de los errores al programar, pero también la lista de direcciones.
-2. `docker compose up -d --wait`
-3. `uv run python manage.py migrate`
-4. `uv run python manage.py createsuperuser` (solo la primera vez)
-5. `uv run python manage.py runserver 8002` y abrir http://localhost:8002/api/ (panel de Django en /api/admin/)
+![Lista de socios con el estado de pago de cada uno](docs/imagenes/lista.png)
 
-Tests: `uv run python manage.py test`
+## ✨ Qué se puede hacer
 
-El `.env` y los Excel de socios no se suben al repositorio: tienen claves y datos personales.
+- 👀 **Ver todo de un vistazo:** quién está al día, quién debe y a quién se le venció el plazo.
+- 💵 **Registrar un pago en segundos:** el mes, el precio y la fecha ya vienen completos.
+- 🔎 **Encontrar a cualquiera** por nombre, DNI o teléfono, aunque falte un acento.
+- 📅 **Empezar cada mes de cero**, sin perder el historial de pagos.
+- 📊 **Traer la lista desde Excel** y descargarla cuando haga falta.
+- 👋 **Dar de baja sin borrar nada:** si la persona vuelve, su historial sigue ahí.
 
-## Publicarlo (Vercel + Neon)
+## 📱 Pensada para el celular
 
-Vercel publica cada push a `main` y aplica las migraciones (`build.py`). Variables a cargar en Vercel, solo para Production:
+<img src="docs/imagenes/celular.png" alt="Menú de inicio y lista de socios en el celular" width="600">
 
-- `SECRET_KEY`: una nueva, distinta de la local (`openssl rand -hex 32`).
-- `DATABASE_URL`: la de Neon, con *connection pooling* activado.
+## 🔒 Los datos, cuidados
 
-`DEBUG` y `HTTPS` no se cargan: sin ellas queda la opción segura.
+Se trata de información de personas, así que nada se ve sin iniciar sesión y cada usuario accede solo a sus propios socios. Tras varios intentos fallidos, el ingreso se bloquea por un rato, y todos los días se guarda una copia de seguridad cifrada.
+
+*Las personas que aparecen en las imágenes son inventadas.*
+
+## 🛠️ Hecha con
+
+Python · Django · PostgreSQL · Bootstrap · Vercel · Neon
+
+¿Querés ver cómo funciona por dentro o correrla en tu compu? Está todo en la [guía de desarrollo](docs/DESARROLLO.md).
+
+---
+
+Desarrollada por [Efrain Rolando](https://github.com/EfrainRolando)
