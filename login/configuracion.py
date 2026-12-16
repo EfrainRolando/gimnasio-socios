@@ -11,3 +11,7 @@ SIMPLE_JWT = {
     # Cambiar la contraseña cierra las sesiones abiertas.
     'CHECK_REVOKE_TOKEN': True,
 }
+
+# Contraseñas erradas seguidas antes de bloquear el ingreso, y por cuánto.
+MAX_INTENTOS = 5
+ESPERA = timedelta(minutes=15)

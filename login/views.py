@@ -6,11 +6,13 @@ from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .forms import IngresoForm
 from .tokens import ACCESO, REFRESCO, guardar_cookie, usuario_de
 
 
 class Ingresar(LoginView):
     template_name = "login/ingresar.html"
+    form_class = IngresoForm
     redirect_authenticated_user = True
 
     def form_valid(self, form):

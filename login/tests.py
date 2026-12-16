@@ -1,7 +1,9 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
+from django.utils import timezone
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 LOGIN = "/api/inicio/"
@@ -96,3 +98,39 @@ class LoginTests(TestCase):
         cliente = Client(enforce_csrf_checks=True)
         cliente.cookies["refresco"] = str(RefreshToken.for_user(self.usuario))
         self.assertEqual(cliente.post("/api/socios/nuevo/", {"nombre": "X"}).status_code, 403)
+
+    def test_se_bloquea_15_minutos_tras_5_errores(self):
+        for quedan in [4, 3, 2, 1]:
+            self.assertContains(self.entrar(clave="mal"), f"restantes: {quedan}")
+        self.assertContains(self.entrar(clave="mal"), "en 15 min")
+        # Ni con la clave correcta, ni escribiendo el usuario de otra forma.
+        for usuario in ["eva", " eva ", "ｅｖａ"]:
+            self.assertContains(self.entrar(usuario), "Demasiados intentos")
+        self.assertPideLogin()
+
+        ahora = timezone.now()
+        with patch("django.utils.timezone.now", return_value=ahora + timedelta(minutes=14)):
+            self.assertContains(self.entrar(), "Demasiados intentos")
+        with patch("login.models.timezone.now", return_value=ahora + timedelta(minutes=15)):
+            self.assertContains(self.entrar(clave="mal"), "restantes: 4")
+            self.assertRedirects(self.entrar(), "/api/")
+
+    def test_entrar_bien_reinicia_la_cuenta(self):
+        for _ in range(4):
+            self.entrar(clave="mal")
+        self.entrar()
+        self.client.cookies.clear()
+        self.assertContains(self.entrar(clave="mal"), "restantes: 4")
+
+    def test_el_bloqueo_no_afecta_a_otros_ni_revela_si_el_usuario_existe(self):
+        for _ in range(5):
+            r = self.entrar("no-existe", "mal")
+        self.assertContains(r, "Demasiados intentos")
+        self.assertRedirects(self.entrar(), "/api/")
+
+    def test_el_bloqueo_no_cierra_una_sesion_abierta(self):
+        self.entrar()
+        otro = Client()
+        for _ in range(5):
+            otro.post(LOGIN, {"username": "eva", "password": "mal"})
+        self.assertEqual(self.client.get("/api/").status_code, 200)
