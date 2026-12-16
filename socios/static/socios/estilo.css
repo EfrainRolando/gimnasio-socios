@@ -1,0 +1,16 @@
+/* En el celular cada fila de la tabla se muestra como una tarjeta. */
+@media (max-width: 767.98px) {
+  .tabla-tarjetas thead { display: none; }
+  .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr, .tabla-tarjetas td { display: block; }
+  .tabla-tarjetas tr {
+    background: #fff; border: 1px solid var(--bs-border-color);
+    border-radius: .5rem; padding: .75rem; margin-bottom: .75rem;
+  }
+  .tabla-tarjetas td { border: 0; padding: .15rem 0; overflow-wrap: anywhere; }
+  .tabla-tarjetas td[data-titulo]::before {
+    content: attr(data-titulo) ": "; color: var(--bs-secondary-color);
+  }
+  .tabla-tarjetas td.vacio { display: none; }
+  .tabla-tarjetas .acciones { display: flex; gap: .5rem; padding-top: .6rem; }
+  .tabla-tarjetas .acciones .btn { flex: 1; padding: .55rem; }
+}

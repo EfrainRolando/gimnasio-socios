@@ -1,0 +1,9 @@
+{% csrf_token %}
+{% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+{% for campo in form %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}{% if not campo.field.required %} <span class="text-secondary">(opcional)</span>{% endif %}</label>
+    {{ campo }}
+    {% for error in campo.errors %}<div class="text-danger mt-1">{{ error }}</div>{% endfor %}
+  </div>
+{% endfor %}

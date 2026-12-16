@@ -1,0 +1,62 @@
+{% extends "socios/base.html" %}
+{% block contenido %}
+<div class="d-md-flex justify-content-between align-items-center mb-3">
+  <div class="mb-3 mb-md-0">
+    <h1 class="h3 mb-0">{{ mes|date:"F Y"|capfirst }}</h1>
+    {% if config %}<span class="text-secondary">Se paga hasta el {{ config.dia_vencimiento }} · ${{ config.precio|floatformat:"-2g" }}</span>
+    {% else %}<span class="text-danger">Falta cargar el precio y el vencimiento en Administración.</span>{% endif %}
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'agregar_socio' %}">Agregar socio</a>
+    <a class="btn btn-outline-secondary" href="{% url 'importar' %}">Importar Excel</a>
+    <a class="btn btn-outline-secondary" href="{% url 'exportar' %}">Exportar Excel</a>
+  </div>
+</div>
+
+<form class="d-flex gap-2 mb-3" method="get">
+  <input type="hidden" name="ver" value="{{ filtro }}">
+  <input class="form-control" type="search" name="q" value="{{ busqueda }}" placeholder="Nombre, DNI o teléfono" aria-label="Buscar socio">
+  <button class="btn btn-outline-primary">Buscar</button>
+</form>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for clave, titulo, cantidad in filtros %}
+    <a class="btn btn-sm {% if clave == filtro %}btn-dark{% else %}btn-outline-dark{% endif %}"
+       {% if clave == filtro %}aria-current="page"{% endif %}
+       href="?ver={{ clave }}{% if busqueda %}&amp;q={{ busqueda|urlencode }}{% endif %}">{{ titulo }} {{ cantidad }}</a>
+  {% endfor %}
+</div>
+
+{% if socios %}
+<table class="table align-middle tabla-tarjetas">
+  <thead><tr><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Alta</th><th>Estado</th><th>Este mes</th><th></th></tr></thead>
+  <tbody>
+  {% for s in socios %}
+    <tr>
+      <td class="fw-semibold">{{ s.nombre }}</td>
+      <td data-titulo="DNI"{% if not s.dni %} class="vacio"{% endif %}>{{ s.dni|default:"" }}</td>
+      <td data-titulo="Teléfono"{% if not s.telefono %} class="vacio"{% endif %}>{% if s.telefono %}<a href="tel:{{ s.telefono }}">{{ s.telefono }}</a>{% endif %}</td>
+      <td data-titulo="Alta">{{ s.fecha_alta|date:"d/m/Y" }}</td>
+      <td data-titulo="Estado">{{ s.activo|yesno:"Activo,Baja" }}</td>
+      <td data-titulo="Este mes">
+        {% if s.pagado %}<span class="badge text-bg-success">Pagado</span>
+        {% elif not s.activo %}<span class="text-secondary">No pagó</span>
+        {% elif s.vencido %}<span class="badge text-bg-danger">Vencido</span>
+        {% else %}<span class="badge text-bg-warning">Debe</span>{% endif %}
+      </td>
+      <td class="acciones text-md-end">
+        {% if s.activo %}
+          <a class="btn btn-sm {% if s.pagado %}btn-outline-secondary{% else %}btn-success{% endif %}" href="{% url 'registrar_pago' s.pk %}">Registrar pago</a>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'cambiar_estado' s.pk %}">Dar de baja</a>
+        {% else %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'cambiar_estado' s.pk %}">Reactivar</a>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-center text-secondary py-5">No hay socios para mostrar.</p>
+{% endif %}
+{% endblock %}

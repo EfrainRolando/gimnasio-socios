@@ -1,0 +1,18 @@
+# Socios del gimnasio
+
+Django + PostgreSQL. Para correrlo en la compu:
+
+Hace falta tener `git`, `docker` y [`uv`](https://docs.astral.sh/uv/).
+
+1. Copiar `.env.example` a `.env` y completarlo (solo la primera vez):
+   - `SECRET_KEY` y `POSTGRES_PASSWORD`: un valor distinto para cada uno, generado con `openssl rand -hex 32`.
+   - `DATABASE_URL`: reemplazar `CLAVE` por el valor de `POSTGRES_PASSWORD`.
+   - `DEBUG=1` para usarlo en la compu.
+2. `docker compose up -d --wait`
+3. `uv run python manage.py migrate`
+4. `uv run python manage.py createsuperuser` (solo la primera vez)
+5. `uv run python manage.py runserver 8002` y abrir http://localhost:8002/api/ (panel de Django en /api/admin/)
+
+Tests: `uv run python manage.py test`
+
+El `.env` y los Excel de socios no se suben al repositorio: tienen claves y datos personales.

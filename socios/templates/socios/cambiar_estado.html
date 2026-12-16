@@ -1,0 +1,12 @@
+{% extends "socios/base.html" %}
+{% block contenido %}
+<div class="mx-auto" style="max-width: 32rem">
+  <h1 class="h3">{% if socio.activo %}¿Dar de baja a {{ socio }}?{% else %}¿Reactivar a {{ socio }}?{% endif %}</h1>
+  <p>{% if socio.activo %}Deja de aparecer entre los activos. Sus datos y pagos se conservan, y lo podés reactivar.{% else %}Vuelve a la lista de activos con su historial de pagos.{% endif %}</p>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="activo" value="{{ socio.activo|yesno:'0,1' }}">
+    <button class="btn {{ socio.activo|yesno:'btn-danger,btn-primary' }}">{{ socio.activo|yesno:"Dar de baja,Reactivar" }}</button>
+    <a class="btn btn-link" href="{% url 'socios' %}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

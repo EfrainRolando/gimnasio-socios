@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+staticfiles/
+# Datos personales de socios
+*.xlsx
+*.xls
+*.csv
+*.dump
+*.sql
+
+# Editor
+.idea/

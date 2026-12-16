@@ -1,0 +1,11 @@
+{% extends "socios/base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<h1 class="h3 mb-3">Inicio</h1>
+<div class="list-group" style="max-width: 32rem">
+  <a class="list-group-item list-group-item-action py-3" href="{% url 'socios' %}"><strong>Socios</strong><br>Ver la lista, registrar pagos y dar bajas</a>
+  <a class="list-group-item list-group-item-action py-3" href="{% url 'agregar_socio' %}"><strong>Agregar socio</strong></a>
+  <a class="list-group-item list-group-item-action py-3" href="{% url 'importar' %}"><strong>Importar Excel</strong></a>
+  <a class="list-group-item list-group-item-action py-3" href="{% url 'exportar' %}"><strong>Exportar Excel</strong></a>
+</div>
+{% endblock %}

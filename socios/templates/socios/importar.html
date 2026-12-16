@@ -1,0 +1,43 @@
+{% extends "socios/base.html" %}
+{% block titulo %}Importar Excel{% endblock %}
+{% block contenido %}
+<h1 class="h3">Importar Excel</h1>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+{% if filas %}
+  <p><strong>{{ nuevos }}</strong> para importar,
+     <strong>{{ repetidos }}</strong> repetidos que se saltean,
+     <strong>{{ con_error }}</strong> con errores.</p>
+  {% if ignoradas %}<p>Columnas que no se importan: {{ ignoradas|join:", " }}.</p>{% endif %}
+  {% if con_error %}
+    <div class="alert alert-danger">Corregí las filas con error en el Excel y volvé a subirlo. Todavía no se importó nada.</div>
+  {% elif nuevos %}
+    <form method="post" class="mb-3">{% csrf_token %}
+      <button class="btn btn-success" name="confirmar" value="1">Importar {{ nuevos }} socio{{ nuevos|pluralize }}</button>
+    </form>
+  {% endif %}
+  <table class="table tabla-tarjetas">
+    <thead><tr><th>Fila</th><th>Resultado</th><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Alta</th><th>Activo</th></tr></thead>
+    <tbody>
+    {% for f in filas %}
+      <tr>
+        <td data-titulo="Fila">{{ f.nro }}</td>
+        <td>{% if f.errores %}<strong class="text-danger">Error: {{ f.errores|join:"; " }}</strong>{% else %}{{ f.estado|capfirst }}{% endif %}</td>
+        <td data-titulo="Nombre">{{ f.nombre }}</td><td data-titulo="DNI">{{ f.dni|default:"" }}</td>
+        <td data-titulo="Teléfono">{{ f.telefono }}</td><td data-titulo="Alta">{{ f.fecha_alta|date:"d/m/Y" }}</td>
+        <td data-titulo="Activo">{{ f.activo|yesno:"Sí,No" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h2 class="h5">Subir otro archivo</h2>
+{% else %}
+  <p>Primero vas a ver cómo queda cada socio. No se guarda nada hasta que confirmes.</p>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" style="max-width: 32rem">{% csrf_token %}
+  <input class="form-control mb-3" type="file" name="archivo" accept=".xlsx" required aria-label="Archivo Excel">
+  <button class="btn btn-primary">Ver vista previa</button>
+  <a class="btn btn-link" href="{% url 'plantilla' %}">Descargar plantilla</a>
+</form>
+{% endblock %}
