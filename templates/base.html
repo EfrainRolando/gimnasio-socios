@@ -11,11 +11,11 @@
 {% if user.is_authenticated %}
 <nav class="navbar navbar-dark bg-dark">
   <div class="container">
-    <a class="navbar-brand" href="{% url 'principal' %}">Inicio</a>
+    <a class="navbar-brand fs-3" href="{% url 'principal' %}">Inicio</a>
     <div class="d-flex gap-2">
-      <a class="btn btn-sm btn-outline-light" href="{% url 'socios' %}">Socios</a>
+      <a class="btn btn-outline-light" href="{% url 'socios' %}">Socios</a>
       <form method="post" action="{% url 'salir' %}">{% csrf_token %}
-        <button class="btn btn-sm btn-outline-light">Salir</button>
+        <button class="btn btn-outline-light">Salir</button>
       </form>
     </div>
   </div>

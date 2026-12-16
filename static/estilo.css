@@ -14,3 +14,25 @@
   .tabla-tarjetas .acciones { display: flex; gap: .5rem; padding-top: .6rem; }
   .tabla-tarjetas .acciones .btn { flex: 1; padding: .55rem; }
 }
+
+/* Menú de inicio: una columna en el celular, a lo ancho en la compu. */
+.menu { display: grid; gap: 1rem; }
+.menu a {
+  display: flex; flex-direction: column; justify-content: center; gap: .25rem;
+  min-height: 6rem; padding: 1.25rem 1.5rem; border-radius: .75rem;
+  background: #fff; border: 1px solid var(--bs-border-color);
+  color: var(--bs-body-color); text-decoration: none;
+}
+.menu a:hover, .menu a:focus-visible { border-color: var(--bs-primary); box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .2); }
+.menu strong { font-size: 1.4rem; }
+.menu span { color: var(--bs-secondary-color); }
+.menu .menu-principal { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+.menu .menu-principal span { color: #fff; }
+
+@media (min-width: 768px) {
+  .menu { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .menu a { min-height: 11rem; padding: 2rem; }
+  .menu .menu-principal { grid-column: 1 / -1; }
+  .menu strong { font-size: 1.9rem; }
+  .menu span { font-size: 1.15rem; }
+}
