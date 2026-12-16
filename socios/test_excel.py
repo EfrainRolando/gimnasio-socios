@@ -7,6 +7,8 @@ from django.test import TestCase
 from django.urls import reverse, reverse_lazy
 from openpyxl import Workbook, load_workbook
 
+from login.pruebas import ingresar
+
 from .models import Pago, Socio, primer_dia_del_mes
 
 IMPORTAR = reverse_lazy("importar")
@@ -23,7 +25,7 @@ def archivo(*filas):
 
 class ExcelTests(TestCase):
     def setUp(self):
-        self.client.force_login(get_user_model().objects.create_superuser("prueba"))
+        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
 
     def subir(self, *filas):
         return self.client.post(IMPORTAR, {"archivo": archivo(*filas)})
@@ -107,7 +109,7 @@ class ExcelTests(TestCase):
         lista = self.client.get(reverse("admin:socios_socio_changelist"))
         self.assertContains(lista, "Importar Excel")
         self.assertContains(lista, "Exportar Excel")
-        self.client.logout()
+        self.client.cookies.clear()
         for nombre in ["importar", "exportar", "plantilla"]:
             url = reverse(nombre)
             self.assertEqual(self.client.get(url).status_code, 302)

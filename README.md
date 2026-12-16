@@ -7,7 +7,8 @@ Hace falta tener `git`, `docker` y [`uv`](https://docs.astral.sh/uv/).
 1. Copiar `.env.example` a `.env` y completarlo (solo la primera vez):
    - `SECRET_KEY` y `POSTGRES_PASSWORD`: un valor distinto para cada uno, generado con `openssl rand -hex 32`.
    - `DATABASE_URL`: reemplazar `CLAVE` por el valor de `POSTGRES_PASSWORD`.
-   - `DEBUG=1` para usarlo en la compu.
+   - `HTTPS=0` solo para usarlo en la compu. En internet no va.
+   - `DEBUG=1` muestra el detalle de los errores al programar, pero también la lista de direcciones.
 2. `docker compose up -d --wait`
 3. `uv run python manage.py migrate`
 4. `uv run python manage.py createsuperuser` (solo la primera vez)

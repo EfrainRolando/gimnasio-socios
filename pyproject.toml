@@ -5,7 +5,9 @@ requires-python = ">=3.12"
 dependencies = [
     "dj-database-url>=3.1.2",
     "django>=5.2,<5.3",
+    "djangorestframework-simplejwt>=5.5.1",
     "openpyxl>=3.1.5",
     "psycopg[binary]>=3.3.10",
     "python-dotenv>=1.2.4",
+    "whitenoise>=6.12.0",
 ]

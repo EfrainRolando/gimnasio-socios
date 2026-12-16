@@ -1,20 +1,21 @@
 from django.contrib import admin
-from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import include, path
 from django.views.generic import RedirectView, TemplateView
 
+from login import views as login
+
 # Módulo principal: todo el sistema cuelga de acá.
 principal = [
-    path('', TemplateView.as_view(template_name='principal.html'), name='inicio'),
-    path('admin/', admin.site.urls),
+    path('', TemplateView.as_view(template_name='principal.html'), name='principal'),
+    path('inicio/', include('login.urls')),
     path('socios/', include('socios.urls')),
-    path('ingresar/', LoginView.as_view(
-        template_name='socios/ingresar.html', redirect_authenticated_user=True,
-    ), name='ingresar'),
-    path('salir/', LogoutView.as_view(), name='salir'),
+    # El admin usa el mismo login y la misma salida que el resto.
+    path('admin/login/', login.login_del_admin),
+    path('admin/logout/', login.salir),
+    path('admin/', admin.site.urls),
 ]
 
 urlpatterns = [
-    path('', RedirectView.as_view(pattern_name='inicio')),
+    path('', RedirectView.as_view(pattern_name='principal')),
     path('api/', include(principal)),
 ]

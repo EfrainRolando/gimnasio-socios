@@ -5,12 +5,14 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from login.pruebas import ingresar
+
 from .models import Configuracion, Pago, Socio
 
 
 class FrontTests(TestCase):
     def setUp(self):
-        self.client.force_login(get_user_model().objects.create_user("prueba"))
+        ingresar(self.client, get_user_model().objects.create_user("prueba"))
         Configuracion.objects.create(precio=50000, dia_vencimiento=11)
         self.ana = Socio.objects.create(
             nombre="Ana Gómez", dni="30123456", telefono="351 555-1234", fecha_alta=date(2026, 1, 1))
@@ -31,12 +33,12 @@ class FrontTests(TestCase):
             {"mes": mes, "monto": "50000", "fecha": fecha})
 
     def test_todo_pide_login(self):
-        self.client.logout()
+        self.client.cookies.clear()
         for url in [reverse("socios"), reverse("agregar_socio"),
                     reverse("registrar_pago", args=[self.ana.pk]),
                     reverse("cambiar_estado", args=[self.ana.pk])]:
-            self.assertRedirects(self.client.get(url), f"/api/ingresar/?next={url}")
-        self.assertEqual(self.client.get("/api/ingresar/").status_code, 200)
+            self.assertRedirects(self.client.get(url), f"/api/inicio/?next={url}")
+        self.assertEqual(self.client.get("/api/inicio/").status_code, 200)
 
     def test_busca_sin_acentos_ni_puntos(self):
         for q in ["gomez", "30.123.456", "3515551234"]:
@@ -87,8 +89,8 @@ class FrontTests(TestCase):
         for url in ["/api/socios/", "/api/socios/nuevo/", "/api/socios/importar/"]:
             self.assertContains(inicio, f'href="{url}"')
             self.assertEqual(self.client.get(url).status_code, 200)
-        self.client.force_login(get_user_model().objects.create_superuser("jefe"))
+        ingresar(self.client, get_user_model().objects.create_superuser("jefe"))
         self.assertNotContains(self.client.get("/api/"), "/api/admin/")
         self.assertEqual(self.client.get("/api/admin/").status_code, 200)
-        self.client.logout()
-        self.assertRedirects(self.client.get("/api/"), "/api/ingresar/?next=/api/")
+        self.client.cookies.clear()
+        self.assertRedirects(self.client.get("/api/"), "/api/inicio/?next=/api/")

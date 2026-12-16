@@ -8,6 +8,8 @@ from django.db.models import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
 
+from login.pruebas import ingresar
+
 from .models import Configuracion, Pago, Socio, primer_dia_del_mes
 
 
@@ -62,7 +64,7 @@ class AdminTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 302)
 
     def test_dos_socios_sin_dni_desde_el_formulario(self):
-        self.client.force_login(get_user_model().objects.create_superuser("prueba"))
+        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
         for nombre in ["Uno", "Dos"]:
             respuesta = self.client.post(reverse("admin:socios_socio_add"), {
                 "nombre": nombre, "dni": "", "telefono": "",
@@ -73,13 +75,13 @@ class AdminTests(TestCase):
         self.assertEqual(Socio.objects.filter(dni=None).count(), 2)
 
     def test_abren_todas_las_listas(self):
-        self.client.force_login(get_user_model().objects.create_superuser("prueba"))
+        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
         for modelo in ["socio", "pago", "configuracion"]:
             url = reverse(f"admin:socios_{modelo}_changelist")
             self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_cargar_un_pago_desde_la_ficha_del_socio(self):
-        self.client.force_login(get_user_model().objects.create_superuser("prueba"))
+        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
         socio = Socio.objects.create(nombre="Uno")
         respuesta = self.client.post(
             reverse("admin:socios_socio_change", args=[socio.pk]), {
@@ -101,7 +103,7 @@ class MesTests(TestCase):
         self.config = Configuracion.objects.create(precio=1000, dia_vencimiento=11)
         self.socio = Socio.objects.create(nombre="Uno", fecha_alta=date(2026, 1, 1))
         self.usuario = get_user_model().objects.create_superuser("prueba")
-        self.client.force_login(self.usuario)
+        ingresar(self.client, self.usuario)
 
     def abrir(self, hoy):
         with patch("socios.models.timezone.localdate", return_value=hoy):

@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Socios{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'socios/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'socios/estilo.css' %}">
+  <link rel="stylesheet" href="{% static 'bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'estilo.css' %}">
 </head>
 <body class="bg-body-tertiary">
 {% if user.is_authenticated %}
 <nav class="navbar navbar-dark bg-dark">
   <div class="container">
-    <a class="navbar-brand" href="{% url 'inicio' %}">Inicio</a>
+    <a class="navbar-brand" href="{% url 'principal' %}">Inicio</a>
     <div class="d-flex gap-2">
       <a class="btn btn-sm btn-outline-light" href="{% url 'socios' %}">Socios</a>
       <form method="post" action="{% url 'salir' %}">{% csrf_token %}
