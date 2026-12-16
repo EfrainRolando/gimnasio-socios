@@ -32,7 +32,7 @@ def coincide(socio, busqueda):
 @require_GET
 def lista(request):
     # Son pocas decenas de socios: se filtran en memoria.
-    socios = list(Socio.objects.all())
+    socios = list(request.user.socios.all())
     config = Configuracion.objects.first()
     hoy, mes = timezone.localdate(), primer_dia_del_mes()
     for socio in socios:
@@ -57,7 +57,7 @@ def lista(request):
 
 
 def agregar_socio(request):
-    form = SocioForm(request.POST or None)
+    form = SocioForm(request.POST or None, instance=Socio(usuario=request.user))
     if form.is_valid():
         socio = form.save()
         messages.success(request, f"{socio} ya está en la lista.")
@@ -70,7 +70,7 @@ def agregar_socio(request):
 @transaction.atomic
 def registrar_pago(request, pk):
     # El bloqueo evita que un doble toque registre dos veces el mismo pago.
-    socio = get_object_or_404(Socio.objects.select_for_update(), pk=pk, activo=True)
+    socio = get_object_or_404(request.user.socios.select_for_update(), pk=pk, activo=True)
     form = PagoForm(request.POST or None, instance=Pago(socio=socio))
     if form.is_valid():
         form.save()
@@ -84,10 +84,10 @@ def registrar_pago(request, pk):
 
 def cambiar_estado(request, pk):
     """Da de baja o reactiva, siempre con una pantalla de confirmación."""
-    socio = get_object_or_404(Socio, pk=pk)
+    socio = get_object_or_404(request.user.socios, pk=pk)
     if request.method == "POST":
         activo = request.POST.get("activo") == "1"
-        Socio.objects.filter(pk=pk).update(activo=activo)
+        request.user.socios.filter(pk=pk).update(activo=activo)
         messages.success(request, f"{socio} {'está activo de nuevo' if activo else 'fue dado de baja'}.")
         return redirect("socios")
     return render(request, "socios/cambiar_estado.html", {"socio": socio})
@@ -103,7 +103,7 @@ def descargar(contenido, nombre):
 
 @require_GET
 def exportar(request):
-    return descargar(excel.exportar(), f"socios-{timezone.localdate()}.xlsx")
+    return descargar(excel.exportar(request.user), f"socios-{timezone.localdate()}.xlsx")
 
 
 @require_GET
@@ -122,7 +122,7 @@ def importar(request):
                 return redirect("importar")
             for fila in filas:
                 fila["fecha_alta"] = date.fromisoformat(fila["fecha_alta"])
-            messages.success(request, f"Socios importados: {excel.importar(filas)}.")
+            messages.success(request, f"Socios importados: {excel.importar(filas, request.user)}.")
             return redirect("socios")
         contexto = vista_previa(request)
     return render(request, "socios/importar.html", contexto)
@@ -138,7 +138,7 @@ def vista_previa(request):
         filas, ignoradas = excel.leer(archivo)
     except excel.ArchivoInvalido as error:
         return {"error": str(error)}
-    estados = [f["estado"] for f in excel.clasificar(filas)]
+    estados = [f["estado"] for f in excel.clasificar(filas, request.user)]
     if "error" not in estados:
         request.session["importacion"] = [
             {**f, "fecha_alta": f["fecha_alta"].isoformat()} for f in filas
@@ -146,6 +146,7 @@ def vista_previa(request):
     return {
         "filas": filas, "ignoradas": ignoradas,
         "nuevos": estados.count("nuevo"),
+        "pagos": sum(len(f["pagos"]) for f in filas if f["estado"] == "nuevo"),
         "repetidos": estados.count("repetido"),
         "con_error": estados.count("error"),
     }

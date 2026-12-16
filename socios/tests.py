@@ -15,7 +15,8 @@ from .models import Configuracion, Pago, Socio, primer_dia_del_mes
 
 class ModelosTests(TestCase):
     def setUp(self):
-        self.socio = Socio.objects.create(nombre="Socio de prueba")
+        self.usuario = get_user_model().objects.create_user("prueba")
+        self.socio = Socio.objects.create(usuario=self.usuario, nombre="Socio de prueba")
 
     def crear_pago(self, mes=None, **extra):
         return Pago.objects.create(
@@ -59,15 +60,18 @@ class ModelosTests(TestCase):
 
 
 class AdminTests(TestCase):
+    def setUp(self):
+        self.usuario = get_user_model().objects.create_superuser("prueba")
+
     def test_pide_login(self):
         url = reverse("admin:socios_socio_changelist")
         self.assertEqual(self.client.get(url).status_code, 302)
 
     def test_dos_socios_sin_dni_desde_el_formulario(self):
-        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
+        ingresar(self.client, self.usuario)
         for nombre in ["Uno", "Dos"]:
             respuesta = self.client.post(reverse("admin:socios_socio_add"), {
-                "nombre": nombre, "dni": "", "telefono": "",
+                "usuario": self.usuario.pk, "nombre": nombre, "dni": "", "telefono": "",
                 "fecha_alta": "2026-12-15", "activo": "on",
                 "pagos-TOTAL_FORMS": "0", "pagos-INITIAL_FORMS": "0",
             })
@@ -75,17 +79,17 @@ class AdminTests(TestCase):
         self.assertEqual(Socio.objects.filter(dni=None).count(), 2)
 
     def test_abren_todas_las_listas(self):
-        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
+        ingresar(self.client, self.usuario)
         for modelo in ["socio", "pago", "configuracion"]:
             url = reverse(f"admin:socios_{modelo}_changelist")
             self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_cargar_un_pago_desde_la_ficha_del_socio(self):
-        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
-        socio = Socio.objects.create(nombre="Uno")
+        ingresar(self.client, self.usuario)
+        socio = Socio.objects.create(usuario=self.usuario, nombre="Uno")
         respuesta = self.client.post(
             reverse("admin:socios_socio_change", args=[socio.pk]), {
-                "nombre": "Uno", "dni": "", "telefono": "",
+                "usuario": self.usuario.pk, "nombre": "Uno", "dni": "", "telefono": "",
                 "fecha_alta": "2026-12-15", "activo": "on",
                 "pagos-TOTAL_FORMS": "1", "pagos-INITIAL_FORMS": "0",
                 "pagos-0-id": "", "pagos-0-socio": socio.pk,
@@ -101,8 +105,8 @@ class AdminTests(TestCase):
 class MesTests(TestCase):
     def setUp(self):
         self.config = Configuracion.objects.create(precio=1000, dia_vencimiento=11)
-        self.socio = Socio.objects.create(nombre="Uno", fecha_alta=date(2026, 1, 1))
         self.usuario = get_user_model().objects.create_superuser("prueba")
+        self.socio = Socio.objects.create(usuario=self.usuario, nombre="Uno", fecha_alta=date(2026, 1, 1))
         ingresar(self.client, self.usuario)
 
     def abrir(self, hoy):
@@ -137,7 +141,7 @@ class MesTests(TestCase):
             self.pago(date(2027, 1, 1), date(2027, 1, 12)).full_clean()
 
     def test_el_que_entra_a_mitad_de_mes_puede_pagar_ese_mes(self):
-        nuevo = Socio.objects.create(nombre="Nuevo", fecha_alta=date(2027, 1, 20))
+        nuevo = Socio.objects.create(usuario=self.usuario, nombre="Nuevo", fecha_alta=date(2027, 1, 20))
         self.pago(date(2027, 1, 1), date(2027, 1, 20), nuevo).full_clean()
         with self.assertRaises(ValidationError):
             self.pago(date(2027, 2, 1), date(2027, 2, 12), nuevo).full_clean()
@@ -165,7 +169,7 @@ class MesTests(TestCase):
 
     def test_alta_con_pago_despues_del_vencimiento(self):
         respuesta = self.client.post(reverse("admin:socios_socio_add"), {
-            "nombre": "Nuevo", "dni": "", "telefono": "",
+            "usuario": self.usuario.pk, "nombre": "Nuevo", "dni": "", "telefono": "",
             "fecha_alta": "2027-01-20", "activo": "on",
             "pagos-TOTAL_FORMS": "1", "pagos-INITIAL_FORMS": "0",
             "pagos-0-id": "", "pagos-0-socio": "", "pagos-0-mes": "2027-01-01",

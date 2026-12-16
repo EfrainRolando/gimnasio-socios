@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -40,9 +41,13 @@ def normalizar_dni(dni):
 
 
 class Socio(models.Model):
+    # Cada usuario del sistema ve y maneja solo sus socios.
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="socios",
+    )
     nombre = models.CharField(max_length=150)
     # Opcional, por si falta en la lista original. NULL permite varios sin DNI.
-    dni = models.CharField("DNI", max_length=15, unique=True, null=True, blank=True)
+    dni = models.CharField("DNI", max_length=15, null=True, blank=True)
     telefono = models.CharField("teléfono", max_length=30, blank=True)
     fecha_alta = models.DateField("fecha de alta", default=timezone.localdate)
     activo = models.BooleanField(default=True)
@@ -51,6 +56,12 @@ class Socio(models.Model):
 
     class Meta:
         ordering = ["nombre"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario", "dni"], name="un_dni_por_usuario",
+                violation_error_message="Ya hay un socio con ese DNI.",
+            ),
+        ]
 
     def __str__(self):
         return self.nombre

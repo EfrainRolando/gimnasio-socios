@@ -5,7 +5,7 @@
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 
 {% if filas %}
-  <p><strong>{{ nuevos }}</strong> para importar,
+  <p><strong>{{ nuevos }}</strong> para importar{% if pagos %} con <strong>{{ pagos }}</strong> pago{{ pagos|pluralize }}{% endif %},
      <strong>{{ repetidos }}</strong> repetidos que se saltean,
      <strong>{{ con_error }}</strong> con errores.</p>
   {% if ignoradas %}<p>Columnas que no se importan: {{ ignoradas|join:", " }}.</p>{% endif %}

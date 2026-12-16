@@ -25,7 +25,8 @@ def archivo(*filas):
 
 class ExcelTests(TestCase):
     def setUp(self):
-        ingresar(self.client, get_user_model().objects.create_superuser("prueba"))
+        self.usuario = get_user_model().objects.create_superuser("prueba")
+        ingresar(self.client, self.usuario)
 
     def subir(self, *filas):
         return self.client.post(IMPORTAR, {"archivo": archivo(*filas)})
@@ -51,8 +52,8 @@ class ExcelTests(TestCase):
         self.assertEqual(Socio.objects.get(dni="28111222").fecha_alta, date(2026, 4, 7))
 
     def test_repetidos_se_saltean_sin_modificar(self):
-        Socio.objects.create(nombre="Ana", dni="1", telefono="original")
-        Socio.objects.create(nombre="Sin Dni")
+        Socio.objects.create(usuario=self.usuario, nombre="Ana", dni="1", telefono="original")
+        Socio.objects.create(usuario=self.usuario, nombre="Sin Dni")
         r = self.subir(
             ["Nombre", "DNI", "Teléfono"],
             ["Ana", "1", "otro"], ["sin dni", "9", ""], ["Ana", "2", ""], ["Leo", "", ""], ["Leo", "", ""],
@@ -80,6 +81,7 @@ class ExcelTests(TestCase):
 
     def test_lo_exportado_se_puede_volver_a_importar(self):
         socio = Socio.objects.create(
+            usuario=self.usuario,
             nombre="=1+1", dni="30123456", telefono="0351", fecha_alta=date(2026, 3, 5), activo=False)
         Pago.objects.create(socio=socio, mes=primer_dia_del_mes(), monto=50000)
         contenido = self.client.get(reverse("exportar")).content
@@ -91,11 +93,43 @@ class ExcelTests(TestCase):
         socio.delete()
         r = self.client.post(IMPORTAR, {"archivo": SimpleUploadedFile("s.xlsx", contenido)})
         self.assertEqual(r.context["ignoradas"], [])
+        self.assertEqual(r.context["pagos"], 1)
         self.confirmar()
         nuevo = Socio.objects.get()
         self.assertEqual(
             (nuevo.nombre, nuevo.dni, nuevo.telefono, nuevo.fecha_alta, nuevo.activo),
             ("=1+1", "30123456", "0351", date(2026, 3, 5), False))
+        pago = nuevo.pagos.get()
+        self.assertEqual((pago.mes, pago.monto), (primer_dia_del_mes(), 50000))
+        self.assertTrue(nuevo.pagado)
+        # Volver a importarlo no duplica nada.
+        self.client.post(IMPORTAR, {"archivo": SimpleUploadedFile("s.xlsx", contenido)})
+        self.confirmar()
+        self.assertEqual((Socio.objects.count(), Pago.objects.count()), (1, 1))
+
+    def test_hoja_de_pagos_con_errores_no_importa_nada(self):
+        titulos = ["Nombre", "DNI", "Mes", "Monto", "Fecha de pago"]
+        bien = ["Ana", "1", "01/2027", 1000, "05/01/2027"]
+        for filas, mensaje in [
+            ([["Otro", "9", "01/2027", 1000, "05/01/2027"]], "no está en la hoja Socios"),
+            ([["Ana", "1", "enero", 1000, "05/01/2027"]], "revisá el mes"),
+            ([["Ana", "1", "01/2027", "mil", "05/01/2027"]], "revisá el mes"),
+            ([["Ana", "1", "01/2027", 1000, None]], "revisá el mes"),
+            ([bien, bien], "repetido"),
+        ]:
+            libro = Workbook()
+            libro.active.title = "Socios"
+            libro.active.append(["Nombre", "DNI"])
+            libro.active.append(["Ana", "1"])
+            hoja = libro.create_sheet("Pagos")
+            for fila in [titulos, *filas]:
+                hoja.append(fila)
+            salida = BytesIO()
+            libro.save(salida)
+            r = self.client.post(IMPORTAR, {"archivo": SimpleUploadedFile("p.xlsx", salida.getvalue())})
+            self.assertContains(r, mensaje)
+            self.confirmar()
+        self.assertEqual(Socio.objects.count(), 0)
 
     def test_la_plantilla_completada_se_importa(self):
         libro = load_workbook(BytesIO(self.client.get(reverse("plantilla")).content))

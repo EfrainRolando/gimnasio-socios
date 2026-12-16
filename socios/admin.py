@@ -25,11 +25,15 @@ class PagoInline(admin.TabularInline):
 
 @admin.register(Socio)
 class SocioAdmin(SinBorrar):
-    list_display = ["nombre", "dni", "telefono", "fecha_alta", "activo", "pagado"]
-    list_filter = ["activo", "pagado"]
+    list_display = ["nombre", "usuario", "dni", "telefono", "fecha_alta", "activo", "pagado"]
+    list_filter = ["activo", "pagado", "usuario"]
+    list_select_related = ["usuario"]
     search_fields = ["nombre", "dni", "telefono"]
     readonly_fields = ["pagado"]
     inlines = [PagoInline]
+
+    def get_changeform_initial_data(self, request):
+        return {"usuario": request.user.pk, **super().get_changeform_initial_data(request)}
 
 
 @admin.register(Pago)

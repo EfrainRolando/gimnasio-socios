@@ -1,9 +1,11 @@
 from datetime import date
+from io import BytesIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from openpyxl import load_workbook
 
 from login.pruebas import ingresar
 
@@ -12,11 +14,13 @@ from .models import Configuracion, Pago, Socio
 
 class FrontTests(TestCase):
     def setUp(self):
-        ingresar(self.client, get_user_model().objects.create_user("prueba"))
+        self.usuario = get_user_model().objects.create_user("prueba")
+        ingresar(self.client, self.usuario)
         Configuracion.objects.create(precio=50000, dia_vencimiento=11)
         self.ana = Socio.objects.create(
+            usuario=self.usuario,
             nombre="Ana Gómez", dni="30123456", telefono="351 555-1234", fecha_alta=date(2026, 1, 1))
-        self.leo = Socio.objects.create(nombre="Leo", fecha_alta=date(2026, 1, 1))
+        self.leo = Socio.objects.create(usuario=self.usuario, nombre="Leo", fecha_alta=date(2026, 1, 1))
         self.poner_fecha(date(2027, 1, 5))
 
     def poner_fecha(self, hoy):
@@ -94,3 +98,21 @@ class FrontTests(TestCase):
         self.assertEqual(self.client.get("/api/admin/").status_code, 200)
         self.client.cookies.clear()
         self.assertRedirects(self.client.get("/api/"), "/api/inicio/?next=/api/")
+
+    def test_cada_usuario_maneja_solo_sus_socios(self):
+        self.pagar()
+        ingresar(self.client, get_user_model().objects.create_superuser("otro"))
+        self.assertEqual(self.nombres(), [])
+        self.assertEqual(self.pagar(socio=self.leo).status_code, 404)
+        url = reverse("cambiar_estado", args=[self.leo.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, {"activo": "0"}).status_code, 404)
+        self.leo.refresh_from_db()
+        self.assertTrue(self.leo.activo)
+        libro = load_workbook(BytesIO(self.client.get(reverse("exportar")).content))
+        self.assertEqual([h.max_row for h in libro], [1, 1])
+        # El mismo DNI puede estar en la lista de los dos.
+        self.client.post(reverse("agregar_socio"), {
+            "nombre": "Ana Gómez", "dni": "30123456", "telefono": "", "fecha_alta": "2027-01-05"})
+        self.assertEqual(self.nombres(), ["Ana Gómez"])
+        self.assertEqual(Socio.objects.filter(dni="30123456").count(), 2)

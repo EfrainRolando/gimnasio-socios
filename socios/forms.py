@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.formats import date_format
 
-from .models import Pago, Socio, primer_dia_del_mes
+from .models import Pago, Socio, normalizar_dni, primer_dia_del_mes
 
 
 class FechaInput(forms.DateInput):
@@ -20,6 +20,8 @@ class EstiloBootstrap:
 
 
 class SocioForm(EstiloBootstrap, forms.ModelForm):
+    """Socio de un usuario ya definido: se pasa en instance."""
+
     class Meta:
         model = Socio
         fields = ["nombre", "dni", "telefono", "fecha_alta"]
@@ -28,6 +30,14 @@ class SocioForm(EstiloBootstrap, forms.ModelForm):
             "telefono": forms.TextInput(attrs={"type": "tel"}),
             "dni": forms.TextInput(attrs={"inputmode": "numeric"}),
         }
+
+    def clean_dni(self):
+        dni = normalizar_dni(self.cleaned_data["dni"])
+        if dni and self.instance.usuario.socios.filter(dni=dni).exclude(
+            pk=self.instance.pk,
+        ).exists():
+            raise forms.ValidationError("Ya hay un socio con ese DNI.")
+        return dni
 
 
 def sumar_meses(mes, cantidad):
