@@ -90,7 +90,8 @@ class LoginTests(TestCase):
         self.assertEqual(self.client.get("/api/admin/", follow=True).status_code, 404)
         get_user_model().objects.create_superuser("jefe", password="clave-de-prueba")
         self.client.cookies.clear()
-        self.assertRedirects(self.entrar("jefe", next="/api/admin/"), "/api/admin/")
+        self.assertRedirects(self.entrar("jefe"), "/api/admin/")
+        self.assertRedirects(self.client.get(LOGIN), "/api/admin/")
         self.assertRedirects(self.client.post("/api/admin/logout/"), LOGIN)
         self.assertPideLogin("/api/admin/")
 

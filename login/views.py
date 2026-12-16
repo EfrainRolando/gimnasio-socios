@@ -3,6 +3,7 @@ from django.contrib.auth.views import LoginView
 from django.http import Http404, HttpResponseRedirect
 from django.middleware.csrf import rotate_token
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -15,8 +16,14 @@ class Ingresar(LoginView):
     form_class = IngresoForm
     redirect_authenticated_user = True
 
+    def get_default_redirect_url(self):
+        # El administrador no tiene socios propios: va directo a su panel.
+        if self.request.user.is_staff:
+            return reverse("admin:index")
+        return super().get_default_redirect_url()
+
     def form_valid(self, form):
-        usuario = form.get_user()
+        usuario = self.request.user = form.get_user()
         self.request.session.flush()
         rotate_token(self.request)
         user_logged_in.send(sender=type(usuario), request=self.request, user=usuario)

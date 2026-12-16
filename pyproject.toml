@@ -11,3 +11,6 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "whitenoise>=6.12.0",
 ]
+
+[tool.vercel.scripts]
+build = "python build.py"

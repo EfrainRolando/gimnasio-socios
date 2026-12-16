@@ -17,3 +17,12 @@ Hace falta tener `git`, `docker` y [`uv`](https://docs.astral.sh/uv/).
 Tests: `uv run python manage.py test`
 
 El `.env` y los Excel de socios no se suben al repositorio: tienen claves y datos personales.
+
+## Publicarlo (Vercel + Neon)
+
+Vercel publica cada push a `main` y aplica las migraciones (`build.py`). Variables a cargar en Vercel, solo para Production:
+
+- `SECRET_KEY`: una nueva, distinta de la local (`openssl rand -hex 32`).
+- `DATABASE_URL`: la de Neon, con *connection pooling* activado.
+
+`DEBUG` y `HTTPS` no se cargan: sin ellas queda la opción segura.

@@ -32,7 +32,13 @@ SECRET_KEY = os.environ['SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG') == '1'
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')
+ALLOWED_HOSTS = [
+    host for host in (
+        *os.environ.get('ALLOWED_HOSTS', '').split(','),
+        # La dirección de la app publicada, que Vercel informa sola.
+        os.environ.get('VERCEL_PROJECT_PRODUCTION_URL'),
+    ) if host
+]
 
 
 # Application definition
@@ -85,7 +91,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {'default': dj_database_url.parse(os.environ['DATABASE_URL'])}
+DATABASES = {
+    'default': dj_database_url.parse(
+        os.environ['DATABASE_URL'],
+        conn_max_age=300,
+        conn_health_checks=True,
+        # El pooler de Neon no los admite.
+        disable_server_side_cursors=True,
+    ),
+}
 
 
 # Password validation
@@ -131,7 +145,22 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Cookies solo por HTTPS, salvo que se desactive para usarlo en la compu.
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = os.environ.get('HTTPS') != '0'
+if SESSION_COOKIE_SECURE:
+    # Vercel recibe el HTTPS y le avisa a Django con este encabezado.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Sirve los estilos también con DEBUG apagado.
 STATICFILES_DIRS = [BASE_DIR / 'static']
 WHITENOISE_USE_FINDERS = True
+if os.environ.get('VERCEL'):
+    STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Con DEBUG apagado Django no muestra los errores: se mandan a la consola.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'consola': {'class': 'logging.StreamHandler'}},
+    'loggers': {
+        'django.request': {'handlers': ['consola'], 'level': 'ERROR', 'propagate': False},
+    },
+}
