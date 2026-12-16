@@ -12,3 +12,11 @@ staticfiles/
 
 # Editor
 .idea/
+
+# Neon: conexión de producción y herramientas locales
+.neon
+.env.*
+!.env.example
+.mcp.json
+.claude/
+skills-lock.json
